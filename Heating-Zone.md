@@ -9,18 +9,25 @@ settings.
 
 The zone shows:
 
-- **Comfort heat** (the main dial) and **Eco heat**. Comfort is used when someone is home, eco
-  when nobody is home or the price is high. Eco is never warmer than comfort; if you move one past
-  the other, both move.
+- **Comfort heat** and **Eco heat**. Comfort is used when someone is home, eco when nobody is
+  home or the price is high. Eco is never warmer than comfort; if you move one past the other,
+  both move.
 - **Comfort cool** and **Eco cool**, only when the zone has an air conditioner. Eco cool is never
   cooler than comfort cool. A zone without one switches its devices off in the cooling season.
 - **Zone mode**: Auto, Manual or Off. In Manual the app leaves the devices alone. Off switches
   the zone's devices off.
 - **Boost**: comfort plus the boost amount for the boost time. Press it again to stop early.
-- **Target now**: the temperature the zone aims at right now.
+- **Target now** (the dial, read only): the temperature the zone aims at right now. Change
+  comfort heat and eco heat instead. Empty when no device aims at a temperature, for example an
+  air conditioner on fan in eco.
 - **Follow home**: hours left, shown only while a temporary Follow home runs (see
   [Guests in the guest room](How-to#guests-in-the-guest-room)).
 - The zone temperature and humidity, and a **Reason** that explains what the zone does.
+- **Heating power**, only when the zone has power meters: the sum of their readings. In Homey
+  Energy and Climate, count either the zone or its own devices, not both (see [Setup](Setup)).
+- With power meters also **Energy today**, **Cost today** (from the price of each quarter) and
+  **Price paid today**: cost per kWh. Compare it with the controller's **Average price today**:
+  lower means the zone heated in cheaper hours. They start again at midnight.
 
 <img src="images/zone-device.png" alt="A zone in eco during a price peak" width="300">
 
@@ -28,6 +35,11 @@ The zone shows:
 
 - **Heat all year**: keeps heating in the cooling and off seasons, for example a bathroom floor.
 - **Occupancy**: Follows home, Always eco (for example a guest room) or Always comfort.
+- **Auxiliary heater**: for a heater that backs up another one, such as ceiling heaters next to a
+  heat pump. The zone stays at eco and goes to comfort only while the room is half a degree (°C)
+  or more below comfort, then back to eco when it reaches comfort. Price peaks don't change it
+  while it is at eco. Away, long absence, boost and open windows work as usual. Works best with
+  a room temperature sensor in the zone rather than only the heater's own.
 - **Low temperature alarm** (default 10 °C, 0 = off).
 - **Boost amount** and **Boost time**.
 - **Eco after door/window open**: how long a door or window may be open before the zone goes to
