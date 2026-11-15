@@ -19,3 +19,18 @@ mode), the price now and Boost (on, off, toggle). The app adds these:
   occupancy setting**.
 - Conditions: **Zone mode is**, **Zone is in eco**.
 - Triggers: **Eco changed**, **Target changed** (with the reason), **Member write failed**.
+
+## Hot Tub and Water Heater
+
+- Actions: **Ready at a time**, **Set ready time** (time, minutes ahead and days of the week), **Skip the next ready time**, **Turn heating ready on or off**,
+  **Set water temperature** (when the water temperature comes from a flow, e.g. MQTT).
+- Conditions: **Heating ready is on**, **State is**.
+- Triggers: **Heating demand started** and **Heating demand stopped**, with the target temperature
+  and the reason; **State changed**, with the state; **Filter cycles planned** (Hot Tub, see
+  [Filter cycles](Hot-Tub-and-Water-Heater#filter-cycles-hot-tub)), with each cycle's start and
+  whether it runs; **Ready time skipped** (over the price limit), with the ready time, the price
+  and the limit; **Heating planned** and **Heating started for a ready time** (once each per ready
+  time), with the ready time, expected start and ready, target temperature and reason; **Ready
+  reached** (once per ready time), with the ready time, until when and the temperatures;
+  **Heating ready turned on** and **Heating ready turned off**. Homey's own cards cover Heating demand (on/off, also by hand), the
+  mode (Automatic, Heat, Off) and the target temperature.

@@ -1,0 +1,207 @@
+# Hot Tub and Water Heater
+
+Stored heat: an outdoor hot tub (spa) or a hot water tank (boiler). The device heats the water
+in the cheapest hours so that it is warm when you need it, and never lets it get too cold or too
+hot. It learns how fast the water heats and cools.
+
+The device doesn't switch the heater itself. It says when heating is needed (**Heating
+demand**), and your flows turn that into the heater's own actions, with whatever app runs it.
+
+The two device types work the same way. They differ in what surrounds the water and in their
+defaults:
+
+| | Hot Tub | Water Heater |
+|---|---|---|
+| Surroundings | Outdoor temperature: a sensor, or the HVAC Controller's outdoor sensor | Room temperature: a sensor, or a fixed temperature from the settings |
+| Keep (default) | None: between ready times the tub's own controller holds the water | 45 °C, enough hot water at any time |
+| Ready / Maximum (default) | 38 / 40 °C | 73 / 75 °C |
+
+## Before you add one
+
+The [HVAC Controller](HVAC-Controller) must exist and follow a price device (see
+[Prices](Prices)): the device plans on its prices. Without prices it heats just in time for each ready time,
+without looking at prices (a Water Heater also holds Keep).
+
+## Add it
+
+Add device → Smart HVAC Control → **Hot Tub** or **Water Heater**, then choose:
+
+- **Water temperature**: a temperature of another device. A separate sensor in the water is
+  best: it reports all the time, also when the pump doesn't run, and in 0.1 °C steps or finer.
+  A tub's own reading often comes in 0.5 °C steps, which makes learning slower and rougher. Or
+  **From a flow**: your flow sets it with the **Set water temperature** card, for a temperature
+  that comes from MQTT (the MQTT Client app) or another app without a device, for example a
+  DS18B20 probe on an ESP32 board. Set it at least every few hours: a value older than 6 hours
+  counts as no water temperature.
+- **Outdoor temperature** (Hot Tub) or **Room temperature** (Water Heater): another sensor, or
+  none to use the HVAC Controller's outdoor sensor or the fixed temperature in the settings.
+- **Power meter** (optional): the power of the heater, or of the whole tub. Recommended:
+  learning then knows when the heater really heats, also when the heater's own thermostat
+  switches it on and off. The device learns two power levels from it: **heating**, and the
+  **base load** such as a circulation pump (for example 3.2 kW and 0.2 kW). A reading above
+  halfway between them counts as heating. Standby below 50 W is left out.
+
+The app reads only standard capabilities. If a reading is only available in a non-standard
+form, a virtual device updated by a flow can pass it on. To change the choices later, use
+**Repair** in the device settings.
+
+## What it shows
+
+- **Mode**: **Automatic**, the device decides when to heat. **Heat**, it holds the ready
+  temperature all the time, whatever the price, like an ordinary thermostat. **Off**, it never
+  demands heating and the heater runs on its own controls (a tub's own controller keeps its
+  frost protection). Use Heat or Off when you run the heater by hand for a longer time.
+- **Heating demand** (button): on while the heater should heat. In Automatic, turn
+  it on by hand to heat to the target temperature now, whatever the price; then the device
+  carries on by itself. Turn it off by hand to stop the heating going on now; the device starts
+  again at its next planned start or latest safe start. Keep (Water Heater) and Maximum always win. In Heat or
+  Off, turning it on or off switches the mode to Heat or Off.
+- **Water temperature**, the outdoor or room temperature, and **Power** when a power meter is
+  chosen.
+- **Target temperature** (the dial): the temperature to reach for each ready time. The dial's text
+  follows the mode (heating towards it in Automatic and Heat), not whether the heater heats now:
+  that is the **Heating demand** button and the **State**.
+- **Heating ready** (button): on while the water is held at the target temperature.
+  Turn it off to end it now; turn it on to be ready now (held until you turn it off, at most
+  as long as set in the settings).
+- **State**: **Pre-heating** (heating ahead of a ready time in cheap hours), **Heating** (heating
+  demand is on otherwise), **Ready** (at the target temperature for a ready time,
+  not heating now), **Waiting** (nothing to heat yet), **Stopped** (no water temperature, or at
+  Maximum) or **Off** (the mode is Off).
+- **Expected start**: when heating starts next, for example `16:05` or `Sun 16:05`; `Now` while
+  heating, `–` when nothing is planned. While learning it is the latest safe start, so it moves
+  later as the device learns and as the water cools more slowly than feared.
+- **Expected ready**: when the water is expected at the temperature it heats to, by the learned
+  heating curve, for example `17:48`; `Now` when it is there.
+- **Time remaining**: while heating, how long until then, for example `1 h 5 min`.
+- **Reason**: why, for example `Starts 15:30 for 18:00`, `For 18:00, held until 20:00`,
+  `Ready until 20:00` or, still heating after the ready time, `Heating to 37 °C, ready until 20:00`.
+- **Heater problem**: no water temperature, heating was demanded for 1.5 hours without the
+  water getting warmer, or (with a power meter) heating was demanded for 10 minutes without the
+  meter showing heating power. A flow on **Heater problem turned on** can resend the heater's own
+  mode. While bathing only the 1.5-hour check counts: a tub may hold its heater off while the jets
+  run.
+
+## Settings
+
+- **Keep** (Water Heater): never below, whatever the price. The Hot Tub has no Keep: between ready
+  times its own controller holds the water with its filter cycles and frost protection.
+- **Maximum**: heating demand always stops here.
+- **Ready time**: **Ready at** (the time of day you want the water ready, empty for none), **Ready
+  ahead** (0–30 minutes: be ready this long before it, default 15), **Keep ready for**, the days
+  of the week, **Hold before ready time** and **Ready by hand at most**. One-off ready times and
+  skipped ones come from flows;
+  the **Set ready time** card sets Ready at, Ready ahead and the days together.
+- **Price limit**: skip a ready time when heating for it would cost more per kWh on average. 0 = always
+  heat. While the device is still learning, this is the mean price from the latest start to the
+  ready time, decided before the heating starts. A Water Heater still holds Keep.
+- **Heater power**: the power while heating, used until a power meter has shown it.
+- **Learned heating curve** (read only): how fast the water heats, how fast it loses heat to the
+  surroundings, the mixing drop (below), and the learned power levels.
+
+## How it decides
+
+1. **Safety first**: at Maximum it stops. A Water Heater below Keep heats.
+2. **From the ready time** it holds the target temperature for **Keep ready for**. Ready reached
+   within **Hold before ready time** of it is held too, so the water doesn't cool again before
+   you need it.
+3. **Before a ready time** it picks the cheapest quarters, counting the heat lost while waiting. Until
+   it has learned the heating curve (about a day or two of heating and waiting), it heats only
+   just in time instead of ahead.
+4. **Latest safe start**: when waiting longer would miss the ready time, it heats now, whatever
+   the price. This covers a wrong model and late prices. It counts the water cooling until the
+   start and aims to be ready **Ready ahead** minutes early. While little is learned it assumes a slower
+   heater (80 %) and faster heat loss while heating (125 %) than learned; this margin shrinks as
+   heating and waiting are seen, and after about 6 hours of heating and 24 hours of waiting it
+   times by the learned curve.
+
+In standing water the warm water rises, so a sensor near the surface reads high until the
+circulation mixes the water. The device plans still water with the reading minus this **mixing
+drop**. The first 15 minutes of each heating are left out of learning while the water mixes.
+
+With a **power meter** the device tells three states apart: **still** (standby), **circulating**
+(the base load, such as a filter pump) and **heating**. It learns the heat loss over each still
+stretch, from the last reading before the pump stops to the mixed reading 15 minutes after it
+starts again (less what the heater added meanwhile), so the high readings of still water don't
+count. The reading just before the pump starts gives the mixing drop. A pump that stops again
+within those 15 minutes ends the stretch without learning. Bathing ends a stretch too; the water
+it stirred starts the next one. Without a power meter it can't see
+the pump: it learns the mixing drop when heating starts after the water stood still, and the
+heat loss from the readings while it waits.
+
+Bathing is left out of learning too, from the ready time until 30 minutes after **Keep ready
+for** ends: with the lid open, the jets on and people in the water, the heat loss and heating say nothing about
+the closed tub. When you finish early, turn **Heating ready** off: the ready time ends, and learning starts again 30
+minutes later.
+
+## Filter cycles (Hot Tub)
+
+Many hot tubs run one or two filter cycles a day from their own schedule, and heat during them.
+The Hot Tub can plan these cycles in the cheapest hours: choose **1 filter cycle** or **2 filter
+cycles** when you add it (or in **Repair**), then set each cycle in the device settings:
+
+- **Window from** and **to**: the cycle runs somewhere in between, within one day, for example
+  00:00–06:00 for a night cycle and 12:00–18:00 for a day cycle.
+- **Length**: the same length as on the tub's own filter cycle card.
+- **Price limit**: on a day when the cycle's cheapest time costs more per kWh on average, it
+  doesn't run. 0 = always runs.
+
+Once the next day's prices are known and the current day's cycles are over, the device picks
+the cheapest time in each window and runs **Filter cycles planned**. Tokens: **Cycle 1 start**
+and **Cycle 2 start** (HH:mm), **Cycle 1 runs** and **Cycle 2 runs** (yes/no), and a **Summary**
+such as `Sun: 02:00–04:00, 14:00–15:00`. The tub repeats its schedule daily, so the new times are
+sent only after the day's last cycle is over; until the prices come, the tub keeps the times it
+has. **Planned** in the settings shows the last plan.
+
+A typical flow: **Filter cycles planned** → set the tub's filter cycle 1 to **Cycle 1 start**;
+then **Cycle 2 runs** is yes? → set cycle 2 to **Cycle 2 start**, else disable cycle 2 (length
+0 on the tub's card). Add a notification with the **Summary** if you like.
+
+The heating plan counts the heat the tub adds in its filter cycles: during each planned cycle
+(and the same times on the following days, as the tub repeats them) the water warms up to
+**Filter heats to**, shown in the settings. With a power meter the device learns it where the
+tub's own heater stops inside a filter window while the pump runs on and the device isn't
+demanding heat. A planned cycle that runs without the heater heating lowers it to the water
+temperature at once, for example when your flow sets the tub lower between ready times. Until it has
+been seen, filter cycles count as adding no heat. The latest safe start counts the cycles too,
+so on a day with a filter cycle before the ready time, heating starts later or not at all.
+
+## Flows
+
+- Triggers **Heating demand started** and **Heating demand stopped**, with the **Target
+  temperature** and the **Reason** as tokens.
+- Trigger **Filter cycles planned** (Hot Tub), see [Filter cycles](#filter-cycles-hot-tub).
+- Triggers **Heating planned** (once per ready time, when the start of heating for it is known, at most a
+  day ahead; the plan may still change with prices) and **Heating started for a ready time** (once per
+  ready time, also when it starts as pre-heating in cheap hours or after **Heating ready** was turned on
+  by hand; not when it heats again after the water was ready), with the **Ready time**, **Expected
+  start**, **Expected ready**, **Target temperature** and **Reason**. Good for a daily confirmation.
+- Trigger **Ready reached**, once per ready time when the water first reaches the target temperature,
+  with the **Ready time**, **Ready until**, **Water temperature** and **Target temperature**. Good for
+  a "the tub is ready" message: it doesn't repeat when the water dips and is reheated during use.
+- Triggers **Heating ready turned on** and **Heating ready turned off**: a ready time started or ended
+  (or it was turned on or off by hand).
+- Trigger **Ready time skipped**, once when the price limit skips a ready time, with the **Ready
+  time**, the **Price** (average per kWh of the heating it would need) and the **Price limit**.
+- Trigger **State changed**, with the state as a token (`preheating`, `heating`, `ready`, `waiting`,
+  `stopped` or `off`).
+- Conditions **Heating ready is on** and **State is**.
+- Actions **Ready at a time** (a one-off ready time, the next time it is that time of day), **Set ready
+  time** (Ready at, Ready ahead and the days of the week, for example from a calendar), **Skip the next ready time**, **Turn heating ready on or off** and **Set water temperature** (when the water
+  temperature comes from a flow).
+- Homey's own cards for Heating demand (turned on or off, is on, turn on or off, as by hand), the mode
+  (changed, is, set) and the target temperature.
+
+A typical pair of flows for a hot tub:
+
+- **Heating demand started** → set the tub's heater mode to Ready, then set its target
+  temperature to the **Target temperature** token.
+- **Heating demand stopped** → set the tub's heater mode to Rest, and its target temperature to
+  what you want between ready times, for example 30 °C. Its filter cycles then hold that, instead
+  of trying to reach the ready temperature on days without a ready time.
+
+The tub's own thermostat measures in a different place than your sensor. If it stops a little
+early or late, add an offset to the token in the flow.
+
+To try it before it takes over, first connect the triggers only to notifications and compare
+them with what your current flows do.
