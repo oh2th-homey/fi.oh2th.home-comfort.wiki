@@ -4,8 +4,9 @@ Stored heat: an outdoor hot tub (spa) or a hot water tank (boiler). The device h
 in the cheapest hours so that it is warm when you need it, and never lets it get too cold or too
 hot. It learns how fast the water heats and cools.
 
-The device doesn't switch the heater itself. It says when heating is needed (**Heating
-demand**), and your flows turn that into the heater's own actions, with whatever app runs it.
+The device says when heating is needed (**Heating demand**). Choose the heater's switch when you
+pair it, and the device switches the heater itself. Or leave the switch out and let your flows
+turn Heating demand into the heater's own actions, with whatever app runs it.
 
 The two device types work the same way. They differ in what surrounds the water and in their
 defaults:
@@ -14,7 +15,7 @@ defaults:
 |---|---|---|
 | Surroundings | Outdoor temperature: a sensor, or the HVAC Controller's outdoor sensor | Room temperature: a sensor, or a fixed temperature from the settings |
 | Keep (default) | None: between ready times the tub's own controller holds the water | 45 °C, enough hot water at any time |
-| Target temperature | 38 °C, set by you | Read only: **Full at**, learned where the tank's own thermostat stops the heater |
+| Target temperature | 38 °C, set by you | Read only: learned where the tank's own thermostat stops the heater |
 | Maximum (default) | 40 °C | 75 °C |
 
 ## Before you add one
@@ -49,6 +50,15 @@ Add device → Smart HVAC Control → **Hot Tub** or **Water Heater**, then choo
   switches it on and off. The device learns two power levels from it: **heating**, and the
   **base load** such as a circulation pump (for example 3.2 kW and 0.2 kW). A reading above
   halfway between them counts as heating. Standby below 50 W is left out.
+- **Heater switch** (optional): a relay or plug that switches the heater, from any app. It
+  follows **Heating demand**: on when heating is demanded, off when not. In mode **Off** it is
+  left alone. A device with several switches (for example a meter with a relay add-on) also asks
+  **Switch to use**; switches with the same name show their number, such as "Turned on (1)".
+  Without a switch, let a flow switch the heater on **Heating demand started** and **stopped**.
+  When something else switches it, the device switches it back to the demand while Homey runs. So
+  a schedule in the relay itself (for example every night 02:45 for 3 hours, with an automatic
+  switch-off) works as a fallback: it heats only when Homey is down. Stops the device makes itself
+  aren't learned as the thermostat's.
 
 The app reads only standard capabilities. If a reading is only available in a non-standard
 form, a virtual device updated by a flow can pass it on. To change the choices later, use
@@ -84,7 +94,7 @@ form, a virtual device updated by a flow can pass it on. To change the choices l
   heating curve, for example `17:48`; `Now` when it is there.
 - **Time remaining**: while heating, how long until then, for example `1 h 5 min`.
 - **Reason**: why, for example `Starts 15:30 for 18:00`, `For 18:00, held until 20:00`,
-  `Ready until 20:00` or, still heating after the ready time, `Heating to 37 °C, ready until 20:00`.
+  `Ready until 20:00` or, still heating after the ready time, `Heating to 37 °C until 20:00`.
 - **Heater problem**: no water temperature, heating was demanded for 1.5 hours without the
   water getting warmer, or (with a power meter) heating was demanded for 10 minutes without the
   meter showing heating power. A flow on **Heater problem turned on** can resend the heater's own
@@ -93,10 +103,10 @@ form, a virtual device updated by a flow can pass it on. To change the choices l
 
 ## Settings
 
-- **Keep** (Water Heater): a reheat level. When the tank falls below it, it is heated until full,
-  whatever the price: until the tank's own thermostat stops the heater, or the target temperature.
+- **Keep** (Water Heater): a reheat level. When the tank falls below it, it is heated to its target
+  temperature, whatever the price: until the tank's own thermostat stops the heater.
   With tank sensors, Keep is checked on the top temperature (the hot water at the tap). Heating
-  to full also keeps the water hot enough while nobody uses it (see [Long absence](#long-absence)).
+  to the target temperature also keeps the water hot enough while nobody uses it (see [Long absence](#long-absence)).
   The Hot Tub has no Keep: between ready times its own controller holds the water with its filter
   cycles and frost protection.
 - **Maximum**: heating demand always stops here.
@@ -112,45 +122,51 @@ form, a virtual device updated by a flow can pass it on. To change the choices l
   starts planning from it (a 300-litre, well insulated tank) until its heating and cooling are learned.
 - **Learned heating curve** (read only): how fast the water heats, how fast it loses heat to the
   surroundings, the mixing drop (below), and the learned power levels. A Water Heater with a power
-  meter also learns **Full at**: where its own thermostat stops the heater while heating is
-  demanded. It is shown as the Water Heater's (read only) target temperature. Until it is
+  meter also learns its **Target temperature**: where its own thermostat stops the heater while heating is
+  demanded, or (a heater on its own timer) more than 10 minutes before **Longest block**. It is shown as the Water Heater's (read only) target temperature, 2 °C lower in whole degrees (so a tank that has cooled a little doesn't look short of it), and exactly in the settings. Until it is
   seen, the Water Heater plans with (and shows) 60 °C, at most Maximum; the first stop of the
-  thermostat above **Keep** teaches the real one. Ready times and reheats then heat to it, and the tank counts as full until it has
-  cooled or been drawn by a degree.
+  thermostat above **Keep** teaches the real one. Ready times and reheats then heat to it, and the tank counts as at its target temperature while it
+  has only cooled as standing water does (its thermostat won't heat for that), for up to 36 hours, until the next
+  daily heating. Hot water used (a shower, a bath) drops it further, and then ready times heat it again.
 
-## Heating block (Water Heater)
+## Night heat-up (Water Heater)
 
-Some heaters run their own schedule, so they heat even when Homey is down: for example a relay that
-switches the element on at a set time and off again after a while. For those, set **Plan from**
-in the device settings (e.g. 22:00). Every day at that time the Water Heater plans one heating
-block before the next ready time and runs **Heating block planned**:
+The main heating of a hot water tank is one heat-up in the night before the morning ready time. Set
+**Plan from** in the device settings (e.g. 22:00, after the evening's showers) to use it:
 
-- The block is long enough to heat the tank from where it will have cooled to by the ready time,
-  by the learned curve (on the slow side) plus a quarter, at most **Longest block** (e.g. the
-  relay's own safety time, 180 minutes), at the cheapest time before the ready time.
-- Tokens: **Runs** (yes/no), **Start** and **End** (HH:mm), **Minutes**, **Ready time** and
-  **Price** (average per kWh). **Runs** is no when nothing needs heating: the tank will still be
-  full, or there is no ready time (for example during a long absence).
-- A typical flow: **Heating block planned** → **Runs** is yes? → write Start and Minutes into
-  the heater's own schedule; else turn that schedule off.
-- The tank's thermostat ends the block early when the tank is full. The Water Heater shows the
-  block in its reason and demands heating inside it only, so its learning and Heating demand
-  follow the block too.
+- As soon as the prices for the night are published (usually in the afternoon), the Water Heater
+  plans one block: the cheapest **Longest block** (e.g. 180 minutes, enough for a cold tank) between
+  Plan from and the ready time (minus **Ready ahead**). The tank's thermostat ends it early when
+  the tank is at its target temperature.
+- **Heating planned** runs then, once per ready time, with the block: **Expected start** and
+  **End** (HH:mm), **Minutes**, **Ready time**, **Price** (average per kWh) and the reason.
+- A typical flow: **Heating planned** → write Start and Minutes into the heater's own daily
+  schedule (for example a relay that switches on at a set time and off again after a while). The
+  tank then heats in the night also when Homey is down.
+- Outside the block the Water Heater only tops up: when the hour is cheaper than the block and the
+  tank is short of its target temperature (after hot water was used), and whenever the top falls
+  below **Keep**, up to the home's price ceiling (below).
+- With a **Heater switch**, the device switches the heater itself, also in the block. When the
+  heater's own schedule turns the switch on while no heating is needed (the tank is already
+  full), the device switches it back off.
 
-Keep reheats still use **Heating demand**: let a flow switch the heater on and off on
-**Heating demand started** and **stopped** as well.
+Leave **Plan from** empty to heat on the price plan alone: in the cheapest hours before each ready
+time, without a fixed night block.
 
 ## Long absence
 
 During the HVAC Controller's **Long absence** the weekly ready times are skipped, and nothing is
 heated for them. One-off ready times (**Ready at a time**, **Heating ready** turned on) still count.
-The reason shows it, for example `Long absence until 22 Nov: no ready times`. The Hot Tub's own
+The reason shows it, for example `Away until 22 Nov`. The Hot Tub's own
 controller holds its rest temperature (lower it in your flow on **Long absence changed** if you
 want it colder while away); a Water Heater holds only **Keep**. See [Leave for days](How-to#leave-for-days).
 
 ## How it decides
 
-1. **Safety first**: at Maximum it stops. A Water Heater below Keep heats.
+1. **Safety first**: at Maximum it stops. Over the home's price ceiling (HVAC Controller:
+   **Expensive above**) it doesn't heat at all, not even for Keep, except in a Water Heater's night
+   block; **Heating held by the price ceiling** runs when the water falls below Keep meanwhile.
+   Otherwise a Water Heater below Keep heats.
 2. **From the ready time** it holds the target temperature for **Keep ready for**. Ready reached
    within **Hold before ready time** of it is held too, so the water doesn't cool again before
    you need it.

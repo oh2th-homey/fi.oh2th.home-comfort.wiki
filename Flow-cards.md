@@ -7,8 +7,9 @@ mode), the price now and Boost (on, off, toggle). The app adds these:
 
 - Actions: **Set occupancy**, **Set long absence until**, **End long absence**. **Import
   prices** is deprecated (see [Prices](Prices#import-prices-card-deprecated)).
-- Conditions: **Occupancy is**, **Long absence is on**, **Price is expensive**.
-- Triggers: **Occupancy changed**, **Long absence changed**, **Expensive now changed**, **Prices
+- Conditions: **Occupancy is**, **Long absence is on**, **Price is expensive**, **Price level is**.
+- Triggers: **Occupancy changed**, **Long absence changed**, **Expensive now changed**, **Price
+  level changed** (`normal`, `high` or `expensive`: a warning for notifications), **Prices
   missing for tomorrow** (once a day at the check time). **Prices imported** is deprecated. The **Occupancy
   changed** token is `present`, `coming_home` or `away`.
 
@@ -31,11 +32,13 @@ mode), the price now and Boost (on, off, toggle). The app adds these:
   [Filter cycles](Hot-Tub-and-Water-Heater#filter-cycles-hot-tub)), with each cycle's start and
   whether it runs; **Ready time skipped** (over the price limit), with the ready time, the price
   and the limit; **Heating planned** and **Heating started for a ready time** (once each per ready
-  time), with the ready time, expected start and ready, target temperature and reason; **Ready
+  time), with the ready time, expected start and ready, target temperature and reason; Heating
+  planned also with the end, minutes and price (a Water Heater with Plan from: its night block, see
+  [Night heat-up](Hot-Tub-and-Water-Heater#night-heat-up-water-heater)); **Ready
   reached** (once per ready time), with the ready time, until when and the temperatures;
-  **Heating ready turned on** and **Heating ready turned off**; **Heating block planned** (Water
-  Heater, for a heater on its own schedule), with whether it runs, start, end, minutes, ready time
-  and price. Homey's own cards cover Heating demand (on/off, also by hand), the
+  **Heating ready turned on** and **Heating ready turned off**; **Heating held by the price
+  ceiling** (once, when the water falls below Keep while the price is over the home's ceiling),
+  with the ceiling, the water temperature and Keep. Homey's own cards cover Heating demand (on/off, also by hand), the
   mode (Automatic, Heat, Off) and the target temperature.
 
 ## Sauna
