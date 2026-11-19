@@ -95,8 +95,8 @@ form, a virtual device updated by a flow can pass it on. To change the choices l
 - **Time remaining**: while heating, how long until then, for example `1 h 5 min`.
 - **Reason**: why, for example `Starts 15:30 for 18:00`, `For 18:00, held until 20:00`,
   `Ready until 20:00` or, still heating after the ready time, `Heating to 37 °C until 20:00`.
-  A Water Heater heats to full on its own thermostat and doesn't hold the water through the use:
-  once full it shows `Ready for 06:00`. Hot water used after that is heated again only below
+  A Water Heater heats until its own thermostat stops it at the target temperature, and doesn't
+  hold the water through the use: once at the target temperature it shows `Ready for 06:00`. Hot water used after that is heated again only below
   Keep, by a top-up cheaper than the night block, or by the next block.
 - **Heater problem**: no water temperature, heating was demanded for 1.5 hours without the
   water getting warmer, or (with a power meter) heating was demanded for 10 minutes without the
@@ -157,8 +157,8 @@ The main heating of a hot water tank is one heat-up in the night before the morn
   tank is short of its target temperature (after hot water was used), and whenever the top falls
   below **Keep**, up to the home's price ceiling (below).
 - With a **Heater switch**, the device switches the heater itself, also in the block. When the
-  heater's own schedule turns the switch on while no heating is needed (the tank is already
-  full), the device switches it back off.
+  heater's own schedule turns the switch on while no heating is needed (the tank is already at
+  its target temperature), the device switches it back off.
 
 Leave **Plan from** empty to heat on the price plan alone: in the cheapest hours before each ready
 time, without a fixed night block.
@@ -170,6 +170,17 @@ heated for them. One-off ready times (**Ready at a time**, **Heating ready** tur
 The reason shows it, for example `Away until 22 Nov`. The Hot Tub's own
 controller holds its rest temperature (lower it in your flow on **Long absence changed** if you
 want it colder while away); a Water Heater holds only **Keep**. See [Leave for days](How-to#leave-for-days).
+
+A heater on its own schedule (a night block written into the heater, see **Heating planned**) keeps
+repeating its last schedule while you're away, because no new block is planned. Turn that schedule off
+in your flow on **Long absence changed**, and back on when the absence ends. While away, write the night
+block into the heater only when no long absence is on, and let the **Heater switch** heat.
+
+**Hygiene heat-up while away**: water standing lukewarm in an unused tank is where legionella grow; they
+die off above 60 °C. Holding Keep alone can leave the bottom of the tank lukewarm for days, so heat the
+tank to its target temperature (its thermostat set to at least 60 °C) about once a week with a flow, for
+example: **The time is 15:00** (tomorrow's prices are known) → **Today is Sunday** → **Long absence is
+on** → **Ready at 06:00**. The one-off ready time plans the night's cheapest block as usual.
 
 ## How it decides
 
