@@ -84,12 +84,13 @@ form, a virtual device updated by a flow can pass it on. To change the choices l
   Turn it on to use it now: it heats to the target temperature right away, whatever the price
   (also over **Expensive above**), and holds it until you turn it off, at most as long as set in
   the settings. Turn it off to end it now. A good button for a panel next to the tub.
-- **State**: **Pre-heating** (heating ahead of a ready time in cheap hours), **Heating** (heating
+- **State**: **Pre-heating** (heating in cheap hours ahead of a ready time's main heating, reason
+  *Cheap hours for 18:00*), **Heating** (the main heating, reason *Heating for 18:00*, or heating
   demand is on otherwise), **Ready** (at the target temperature for a ready time,
   not heating now), **Waiting** (nothing to heat yet), **Stopped** (no water temperature, or at
   Maximum) or **Off** (the mode is Off).
 - **Expected start**: when heating starts next, for example `16:05` or `Sun 16:05`; `Now` while
-  heating, `–` when nothing is planned. While learning it is the latest safe start, so it moves
+  heating, `-` when nothing is planned. While learning it is the latest safe start, so it moves
   later as the device learns and as the water cools more slowly than feared.
 - **Expected ready**: when the water is expected at the temperature it heats to, by the learned
   heating curve, for example `17:48`; `Now` when it is there.
@@ -209,7 +210,12 @@ on** → **Ready at 06:00**. The one-off ready time plans the night's cheapest b
 
 In standing water the warm water rises, so a sensor near the surface reads high until the
 circulation mixes the water. The device plans still water with the reading minus this **mixing
-drop**. The first 15 minutes of each heating are left out of learning while the water mixes.
+drop**. The drop grows the longer the water stands, so it is learned for how long the water stood
+(1-2 h, 2-4 h, 4-8 h, 8 h and more); until a range is learned, the overall drop is used, scaled
+down for water that stood less than 8 hours. The setting shows the learned ranges, for example
+`1-2 h 0.3, 8+ h 1.2 °C`. After an app restart the device remembers whether the pump ran lately,
+so water it just mixed isn't taken as standing water. The first 15 minutes of each heating are
+left out of learning while the water mixes.
 
 With a **power meter** the device tells three states apart: **still** (standby), **circulating**
 (the base load, such as a filter pump) and **heating**. It learns the heat loss over each still
@@ -248,7 +254,7 @@ Once the next day's prices are known and the current day's cycles are over, the 
 the cheapest time in each window and runs **Filter cycles planned**. Tokens: **Cycle 1 start**
 and **Cycle 2 start** (HH:mm), **Cycle 2 runs** (yes/no), **Cycle 1 runs** (always yes, kept for
 older flows), and a **Summary**
-such as `Sun: 02:00–04:00, 14:00–15:00`. The tub repeats its schedule daily, so the new times are
+such as `Sun: 02:00 - 04:00, 14:00 - 15:00`. The tub repeats its schedule daily, so the new times are
 sent only after the day's last cycle is over; until the prices come, the tub keeps the times it
 has. **Planned** in the settings shows the last plan.
 
