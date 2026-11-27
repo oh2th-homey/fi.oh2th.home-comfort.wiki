@@ -85,7 +85,7 @@ form, a virtual device updated by a flow can pass it on. To change the choices l
   (also over **Expensive above**), and holds it until you turn it off, at most as long as set in
   the settings. Turn it off to end it now. A good button for a panel next to the tub.
 - **State**: **Pre-heating** (heating in cheap hours ahead of a ready time's main heating, reason
-  *Cheap hours for 18:00*), **Heating** (the main heating, reason *Heating for 18:00*, or heating
+  *Cheap hours for 18:00*, or a Hot Tub storing heat, reason *Storing heat in cheap hours*), **Heating** (the main heating, reason *Heating for 18:00*, or heating
   demand is on otherwise), **Ready** (at the target temperature for a ready time,
   not heating now), **Waiting** (nothing to heat yet), **Stopped** (no water temperature, or at
   Maximum) or **Off** (the mode is Off).
@@ -119,6 +119,10 @@ form, a virtual device updated by a flow can pass it on. To change the choices l
   The Hot Tub has no Keep: between ready times its own controller holds the water with its filter
   cycles and frost protection.
 - **Maximum**: heating demand always stops here.
+- **Rest temperature** (Hot Tub): what the tub holds between ready times with its own filter
+  cycles, below the target temperature. **Heating demand stopped** gives it as a token, for the
+  flow that puts the tub to rest. Until **Filter heats to** is learned, the plan counts the filter
+  cycles heating to it.
 - **Ready time**: **Ready at** (the time of day you want the water ready, empty for none), **Ready
   ahead** (0–30 minutes: be ready this long before it, default 15), **Keep ready for**, the days
   of the week, **Hold before ready time** and **Ready by hand at most**. One-off ready times and
@@ -199,11 +203,18 @@ on** → **Ready at 06:00**. The one-off ready time plans the night's cheapest b
    you need it.
 3. **Before a ready time** it picks the cheapest quarters, counting the heat lost while waiting. Until
    it has learned the heating curve (about a day or two of heating and waiting), it heats only
-   just in time instead of ahead. A Hot Tub pre-heats (heats before its latest start) only on the
-   day of the ready time, and only once the main heating for it is allowed: its prices are known
-   and not over **Expensive above**. Heat made a day ahead would mostly cool away. Pre-heating is
+   just in time instead of ahead. A Hot Tub pre-heats (heats before its latest start) on any day,
+   once the main heating for it is allowed: its prices are known and not over **Expensive above**.
+   Heat made on a cheap night loses only a few per cent a day, so a much cheaper night before the
+   bath day is used, and on the bath day so are cheap hours during the day. Pre-heating may go
+   above the target temperature, up to Maximum, when the price makes it worth it. Pre-heating is
    silent: **Heating started for a ready time** runs when the main heating starts.
-4. **Latest safe start**: when waiting longer would miss the ready time, it heats now, whatever
+4. **Storing heat** (Hot Tub): between ready times, and while the prices of the next main heating
+   aren't known yet, it may heat on a cheap night, at most to the target temperature, so that its filter
+   cycles need less heating at dearer prices later. Only on prices already known, only when it
+   cuts the filter cycles' heating cost by at least a fifth, never over **Expensive above**, and
+   only once the temperature its filter cycles heat to has been learned. Silent, like pre-heating.
+5. **Latest safe start**: when waiting longer would miss the ready time, it heats now, whatever
    the price. This covers a wrong model and late prices. It counts the water cooling until the
    start and aims to be ready **Ready ahead** minutes early. While little is learned it assumes a slower
    heater (80 %) and faster heat loss while heating (125 %) than learned; this margin shrinks as
@@ -243,27 +254,33 @@ minutes later.
 
 Many hot tubs run one or two filter cycles a day from their own schedule, and heat during them.
 The Hot Tub can plan these cycles in the cheapest hours: choose **1 filter cycle** or **2 filter
-cycles** when you add it (or in **Repair**), then set each cycle in the device settings:
+cycles** when you add it (or in **Repair**), then set in the device settings:
 
-- **Window from** and **to**: the cycle runs somewhere in between, within one day, for example
-  00:00–06:00 for a night cycle and 12:00–18:00 for a day cycle.
-- **Length**: the same length as on the tub's own filter cycle card.
-- **Price limit** (cycle 2 only): on a day when the cycle's cheapest time costs more per kWh on
-  average, it doesn't run. 0 = always runs. Cycle 1 always runs, in the cheapest time of its window:
-  a tub needs one filter cycle a day, and many can't turn their first cycle off.
+- **Filtering a day**: the total of both cycles, for example 180 min. Lengths round up to whole
+  15 minutes (the tub's filter cycles are set in 15-minute intervals).
+- **Window from** and **to** for each cycle: the cycle runs somewhere in between, within one day,
+  for example 00:00–06:00 for a night cycle and 12:00–18:00 for a day cycle, about 12 hours apart.
+- **Cycle 2 at least**: the day cycle's shortest length, for example 15 min. It gets more only
+  when its hours are cheaper than the night's, and never more than cycle 1.
+Cycle 2 is skipped on a day when its cheapest time at its least length costs more than **Expensive
+above** on the Home Controller (on average per kWh), as a ready time is; cycle 1 then gets the whole
+total. Without Expensive above it always runs. Cycle 1 always runs: a tub needs one filter cycle a
+day, and many can't turn their first cycle off.
 
-Once the next day's prices are known and the current day's cycles are over, the device picks
-the cheapest time in each window and runs **Filter cycles planned**. Tokens: **Cycle 1 start**
-and **Cycle 2 start** (HH:mm), **Cycle 2 runs** (yes/no), **Cycle 1 runs** (always yes, kept for
-older flows), and a **Summary**
-such as `Sun: 02:00 - 04:00, 14:00 - 15:00`. The tub repeats its schedule daily, so the new times are
-sent only after the day's last cycle is over; until the prices come, the tub keeps the times it
-has. **Planned** in the settings shows the last plan.
+Once the next day's prices are known and the current day's cycles are over, the device splits
+Filtering a day over the cycles for the lowest cost and runs **Filter cycles planned**. Tokens:
+**Cycle 1 start** and **Cycle 2 start** (HH:mm), **Cycle 1 length** and **Cycle 2 length** (the
+number of 15-minute intervals, 0 when cycle 2 doesn't run), **Cycle 2 runs** (yes/no), **Cycle 1
+runs** (always yes, kept for older flows), and a **Summary** such as `Sun: 02:00 - 04:45, 14:00 - 14:15`.
+The tub repeats its schedule daily, so the new times are sent only after the day's last cycle is
+over; until the prices come, the tub keeps the times it has. **Planned** in the settings shows the
+last plan.
 
-A typical flow: **Filter cycles planned** → set the tub's filter cycle 1 to **Cycle 1 start**;
-then **Cycle 2 runs** is yes? → turn cycle 2 on and set it to **Cycle 2 start**, else turn cycle 2
-off (with the tub app's own on/off for the cycle; on some tubs that isn't the same as a length of 0).
-Add a notification with the **Summary** if you like.
+A typical flow (Advanced Flow, with the Balboa app's **Set filter cycle** card that takes the
+length as a number of intervals): **Filter cycles planned** → set filter 1 to **Cycle 1 length**
+starting at **Cycle 1 start**; then **Cycle 2 runs** is yes? → set filter 2 to **Cycle 2 length**
+starting at **Cycle 2 start**, else turn cycle 2 off (with the tub app's own on/off for the cycle;
+on some tubs that isn't the same as a length of 0). Add a notification with the **Summary** if you like.
 
 The heating plan counts the heat the tub adds in its filter cycles: during each planned cycle
 (and the same times on the following days, as the tub repeats them) the water warms up to
@@ -277,7 +294,11 @@ so on a day with a filter cycle before the ready time, heating starts later or n
 ## Flows
 
 - Triggers **Heating demand started** and **Heating demand stopped**, with the **Target
-  temperature** and the **Reason** as tokens.
+  temperature** and the **Reason** as tokens. On a Hot Tub's **Heating demand started**, the
+  **Target temperature** is what to heat to now: the target temperature, higher (up to Maximum)
+  while pre-heating for a ready time, or what it stores heat to between ready times (at most the
+  target temperature). **Heating demand stopped** also gives the **Rest temperature** (a Water
+  Heater's Keep).
 - Trigger **Filter cycles planned** (Hot Tub), see [Filter cycles](#filter-cycles-hot-tub).
 - Triggers **Heating planned** (once per ready time, when the start of heating for it is known, at most a
   day ahead; the plan may still change with prices; a Hot Tub tells the start of its main heating, after any
@@ -307,10 +328,11 @@ so on a day with a filter cycle before the ready time, heating starts later or n
 A typical pair of flows for a hot tub:
 
 - **Heating demand started** → set the tub's heater mode to Ready, then set its target
-  temperature to the **Target temperature** token.
+  temperature to the **Target temperature** token (higher than the ready temperature while
+  pre-heating in cheap hours).
 - **Heating demand stopped** → set the tub's heater mode to Rest, and its target temperature to
-  what you want between ready times, for example 30 °C. Its filter cycles then hold that, instead
-  of trying to reach the ready temperature on days without a ready time.
+  the **Rest temperature** token. Its filter cycles then hold that, instead of trying to reach the
+  ready temperature on days without a ready time.
 
 The tub's own thermostat measures in a different place than your sensor. If it stops a little
 early or late, add an offset to the token in the flow.
