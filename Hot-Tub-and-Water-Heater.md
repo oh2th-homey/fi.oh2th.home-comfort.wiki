@@ -80,10 +80,12 @@ form, a virtual device updated by a flow can pass it on. To change the choices l
 - **Target temperature** (the dial): the temperature to reach for each ready time. The dial's text
   follows the mode (heating towards it in Automatic and Heat), not whether the heater heats now:
   that is the **Heating demand** button and the **State**.
-- **Rest temperature** (Hot Tub): what the tub holds between ready times with its own filter
-  cycles, below the target temperature. Set it here. A flow that puts the tub to
-  rest reads it here (on any path), or as the token on **Heating demand stopped**. Until
-  **Filter heats to** is learned, the plan counts the filter cycles heating to it.
+- **Rest temperature** (Hot Tub): what the tub aims to hold between ready times with its own
+  filter cycles, below the target temperature. Best effort, not a limit: when prices are high and
+  filter cycles and ready times are skipped, the water may cool below it until prices drop. Set it
+  here. A flow that puts the tub to rest reads it here (on any path), or as the token on
+  **Heating demand stopped**. Until **Filter heats to** is learned, the plan counts the filter
+  cycles heating to it.
 - **Heating ready** (button): on while the water is held at the target temperature.
   Turn it on to use it now: it heats to the target temperature right away, whatever the price
   (also over **Expensive above**), and holds it until you turn it off, at most as long as set in
@@ -208,7 +210,11 @@ on** → **Ready at 06:00**. The one-off ready time plans the night's cheapest b
    Heat made on a cheap night loses only a few per cent a day, so a much cheaper night before the
    bath day is used, and on the bath day so are cheap hours during the day. Pre-heating may go
    above the target temperature, up to Maximum, when the price makes it worth it. Pre-heating is
-   silent: **Heating started for a ready time** runs when the main heating starts.
+   silent: **Heating started for a ready time** runs when the main heating starts. The main heating is
+   the last heating before the ready time, when it ends within **Hold before** of it. Heating that ends
+   earlier, for example from morning to mid-afternoon for an evening bath, is pre-heating; when the
+   water then only cools to the target temperature, nothing heats near the ready time and only
+   **Ready reached** runs (as the hold starts).
 4. **Storing heat** (Hot Tub): between ready times, and while the prices of the next main heating
    aren't known yet, it may heat on a cheap night, at most to the target temperature, so that its filter
    cycles need less heating at dearer prices later. Only on prices already known, only when it
@@ -302,7 +308,7 @@ so on a day with a filter cycle before the ready time, heating starts later or n
 - Trigger **Filter cycles planned** (Hot Tub), see [Filter cycles](#filter-cycles-hot-tub).
 - Triggers **Heating planned** (once per ready time, when the start of heating for it is known, at most a
   day ahead; the plan may still change with prices; a Hot Tub tells the start of its main heating, after any
-  pre-heating in cheap hours before it) and **Heating started for a ready time** (once per
+  pre-heating in cheap hours before it; not while the price is over the ceiling, when nothing is planned) and **Heating started for a ready time** (once per
   ready time, when the main heating for it starts, also after **Heating ready** was turned on by hand;
   not for pre-heating in cheap hours, nor when it heats again after the water was ready). Use
   **Heating started for a ready time**, not **Heating demand started**, for messages and indicator
